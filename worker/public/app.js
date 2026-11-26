@@ -376,7 +376,7 @@ function renderDetail(s, records) {
     ${s.platform === 'twitch' ? '<div class="muted" style="margin-bottom:6px">아래 지표는 Eternal Return 카테고리 방송만 집계한 값입니다(팔로워 증감 제외).</div>' : ''}
     <table>
       <thead>
-        <tr><th>월</th><th>방송 시간</th><th>평균 시청자</th><th>최대 시청자</th><th>팔로워 증감</th><th>ER 방송 횟수</th><th>유튜브 영상 수</th><th>유튜브 평균 조회수</th><th>수집 시각</th></tr>
+        <tr><th>월</th><th>방송 시간</th><th>평균 시청자</th><th>최대 시청자</th><th>팔로워 증감</th><th>ER 방송 횟수</th><th>유튜브 영상 수</th><th>유튜브 평균 조회수(상위 4개)</th><th>수집 시각</th></tr>
       </thead>
       <tbody>
         ${
@@ -415,7 +415,7 @@ function renderDetail(s, records) {
       ['follower_gain', '팔로워증감'],
       ['stream_count', 'ER방송횟수'],
       ['yt_video_count', '유튜브영상수'],
-      ['yt_avg_views', '유튜브평균조회수'],
+      ['yt_avg_views', '유튜브평균조회수(상위4개)'],
       ['collected_at', '수집시각'],
     ]);
   });
@@ -427,7 +427,7 @@ async function collectYoutube(id) {
   btn.textContent = '집계 중...';
   try {
     const result = await api(`/api/streamers/${id}/collect-youtube`, { method: 'POST', body: JSON.stringify({}) });
-    const viewsPart = result.avgViews != null ? `평균 조회수 ${result.avgViews.toLocaleString('ko-KR')}회` : '조회수 정보 없음';
+    const viewsPart = result.avgViews != null ? `상위 4개 평균 조회수 ${result.avgViews.toLocaleString('ko-KR')}회` : '조회수 정보 없음';
     toast(`유튜브 집계 완료: ${result.yearMonth} 영상 ${result.videoCount}개 / ${viewsPart}`, 6000);
     selectStreamer(id);
   } catch (err) {
@@ -1042,7 +1042,7 @@ document.getElementById('exportOverviewCsvBtn').addEventListener('click', () => 
     ['follower_gain', '팔로워증감'],
     ['stream_count', 'ER방송횟수'],
     ['yt_video_count', '유튜브영상수'],
-    ['yt_avg_views', '유튜브평균조회수'],
+    ['yt_avg_views', '유튜브평균조회수(상위4개)'],
     ['collected_at', '수집시각'],
   ]);
 });

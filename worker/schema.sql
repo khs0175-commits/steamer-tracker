@@ -22,8 +22,8 @@ CREATE TABLE IF NOT EXISTS monthly_records (
   max_viewers INTEGER,
   follower_gain INTEGER,
   stream_count INTEGER,        -- twitch 전용: 해당 월 Eternal Return 카테고리 방송 횟수
-  yt_video_count INTEGER,      -- 유튜브: 해당 월에 게시된 영상 수
-  yt_avg_views INTEGER,        -- 유튜브: 그 영상들의 (현재 기준) 평균 조회수 — 조회수는 이후로도 계속 늘어날 수 있음
+  yt_video_count INTEGER,      -- 유튜브: 해당 월(KST)에 게시된 롱폼 영상 수(쇼츠·라이브 다시보기 제외)
+  yt_avg_views INTEGER,        -- 유튜브: 그 영상들 중 조회수 상위 4개의 (현재 기준) 평균 조회수 — 조회수는 이후로도 계속 늘어날 수 있음
   collected_at TEXT DEFAULT (datetime('now')),
   UNIQUE(streamer_id, year_month)
 );

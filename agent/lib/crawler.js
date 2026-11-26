@@ -2,9 +2,9 @@ const BASE = 'https://viewership.softc.one';
 
 function extractStat(html, label) {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(escaped + '</div><div class="leading-none text-xl font-bold">([\\d.]+)');
+  const re = new RegExp(escaped + '</div><div class="leading-none text-xl font-bold">([\\d.,]+)');
   const m = html.match(re);
-  return m ? Number(m[1]) : null;
+  return m ? Number(m[1].replace(/,/g, '')) : null;
 }
 
 function assertNotCheckpoint(html, context) {

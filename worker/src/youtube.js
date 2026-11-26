@@ -67,17 +67,19 @@ async function resolveChannel(apiKey, parsed) {
   return { channelId: channel.id, uploadsPlaylistId };
 }
 
-function monthRangeUtc(yearMonth) {
+// 월 경계는 한국 시간(KST, UTC+9) 기준: 예) 2026-10 = 10/1 00:00 KST ~ 11/1 00:00 KST.
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+function monthRangeKst(yearMonth) {
   const [y, m] = yearMonth.split('-').map(Number);
-  const start = new Date(Date.UTC(y, m - 1, 1));
-  const end = new Date(Date.UTC(y, m, 1));
+  const start = new Date(Date.UTC(y, m - 1, 1) - KST_OFFSET_MS);
+  const end = new Date(Date.UTC(y, m, 1) - KST_OFFSET_MS);
   return { start, end };
 }
 
 // 업로드 재생목록은 최신 업로드가 먼저 나오므로, 대상 월보다 더 오래된 영상이 나오면
 // 페이지네이션을 멈춘다(그 이전 영상들은 볼 필요 없음).
 async function fetchVideoIdsForMonth(apiKey, uploadsPlaylistId, yearMonth) {
-  const { start, end } = monthRangeUtc(yearMonth);
+  const { start, end } = monthRangeKst(yearMonth);
   const ids = [];
   let pageToken;
   for (let page = 0; page < 10; page++) {
@@ -132,13 +134,31 @@ async function fetchMonthlyAvgViews(apiKey, youtubeHref, cachedChannelId, yearMo
     uploadsPlaylistId = resolved.uploadsPlaylistId;
   }
 
-  const videoIds = await fetchVideoIdsForMonth(apiKey, uploadsPlaylistId, yearMonth);
+  // 쇼츠·라이브 다시보기를 빼고 일반(롱폼) 업로드 영상만 센다. 유튜브는 채널마다 롱폼 전용
+  // 재생목록(UULF + 채널ID의 'UC' 뒤 부분)을 자동으로 만들어 둔다. 롱폼 영상이 한 번도 없는
+  // 채널은 이 재생목록이 없어서 404가 나므로, 그때는 영상 0개로 처리한다.
+  const longformPlaylistId = 'UULF' + channelId.slice(2);
+  let videoIds;
+  try {
+    videoIds = await fetchVideoIdsForMonth(apiKey, longformPlaylistId, yearMonth);
+  } catch (err) {
+    if (/cannot be found|not found/i.test(err.message)) videoIds = [];
+    else throw err;
+  }
   if (videoIds.length === 0) {
     return { channelId, videoCount: 0, avgViews: null };
   }
   const viewCounts = await fetchViewCounts(apiKey, videoIds);
-  const avgViews = viewCounts.length ? Math.round(viewCounts.reduce((a, b) => a + b, 0) / viewCounts.length) : null;
-  return { channelId, videoCount: videoIds.length, avgViews };
+  return { channelId, videoCount: videoIds.length, avgViews: topNAverage(viewCounts, TOP_N) };
 }
 
-export { parseYoutubeHref, resolveChannel, fetchMonthlyAvgViews };
+// 파트너 기준(해당 월 업로드 영상 중 조회수 상위 4개 평균)에 맞춰, 조회수 높은 순으로 상위 N개만 평균낸다.
+// 영상이 N개 미만이면 있는 영상만으로 평균낸다(영상 수는 yt_video_count로 따로 확인).
+const TOP_N = 4;
+function topNAverage(viewCounts, n) {
+  if (!viewCounts.length) return null;
+  const top = [...viewCounts].sort((a, b) => b - a).slice(0, n);
+  return Math.round(top.reduce((a, b) => a + b, 0) / top.length);
+}
+
+export { parseYoutubeHref, resolveChannel, fetchMonthlyAvgViews, topNAverage };

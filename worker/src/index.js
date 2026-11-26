@@ -30,10 +30,11 @@ function json(data, init) {
   });
 }
 
+// Worker 서버 시계는 UTC라, 한국 시간(UTC+9) 기준으로 "지난달"을 계산한다.
 function lastMonthYearMonth() {
-  const now = new Date();
-  const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const kstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const d = new Date(Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth() - 1, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 async function upsertYoutubeRecord(db, streamerId, yearMonth, stats) {
