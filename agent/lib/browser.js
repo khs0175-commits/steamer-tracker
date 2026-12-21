@@ -99,4 +99,33 @@ async function getWorkingPage(browser) {
   return context.newPage();
 }
 
-module.exports = { ensureBrowser, getWorkingPage, findBrowserPath, PROFILE_DIR, CDP_PORT };
+// 작업이 없을 때 수집용 크롬 창을 닫기 위한 함수들.
+// connectOverCDP로 붙은 브라우저는 browser.close()가 "연결만 끊기"라서, CDP의 Browser.close로
+// 크롬 자체를 종료한다. 프로필 폴더는 그대로라 로그인 상태(트위치 등)는 유지된다.
+const AUTOMATION_URL = /softc\.one|twitchtracker\.com|^about:blank$|^chrome:\/\/new-tab-page/;
+
+// 사람이 이 창에서 직접 연 탭(예: 트위치 로그인)이 있으면 true — 이때는 창을 닫지 않는다.
+function hasUserTabs(browser) {
+  return browser.contexts().some((c) => c.pages().some((p) => !AUTOMATION_URL.test(p.url())));
+}
+
+async function closeBrowser(browser) {
+  try {
+    const session = await browser.newBrowserCDPSession();
+    await session.send('Browser.close');
+  } catch (e) {
+    await browser.close().catch(() => {});
+  }
+}
+
+// 작업 중에도 화면을 가리지 않게 창을 최소화한다(실패해도 수집에는 영향 없음).
+async function minimizeWindow(page) {
+  try {
+    const session = await page.context().newCDPSession(page);
+    const { windowId } = await session.send('Browser.getWindowForTarget');
+    await session.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'minimized' } });
+    await session.detach().catch(() => {});
+  } catch (e) {}
+}
+
+module.exports = { ensureBrowser, getWorkingPage, hasUserTabs, closeBrowser, minimizeWindow, findBrowserPath, PROFILE_DIR, CDP_PORT };

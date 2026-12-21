@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>User guide · Streamer Activity Tracker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #2a2e38;
+    --text: #e8e9ec;
+    --muted: #9aa0ac;
+    --accent: #4f8cff;
+    --danger: #e5484d;
+    --ok: #3ecf8e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header a { color: var(--accent); text-decoration: none; font-size: 14px; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  nav.toc { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  nav.toc a {
+    font-size: 13px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px;
+  }
+  nav.toc a:hover { color: var(--text); }
+  section {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 24px; margin-bottom: 16px;
+  }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p { margin: 6px 0; }
+  ol, ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 4px; font-size: 13px; overflow-wrap: anywhere; }
+  td { overflow-wrap: anywhere; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .callout { border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--bg); border-radius: 0 6px 6px 0; margin: 10px 0; }
+  .callout.warn { border-color: var(--danger); }
+  .btn {
+    display: inline-block; background: var(--accent); color: #fff; border: none; border-radius: 6px;
+    padding: 9px 14px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .flow div { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 13px; }
+  .flow b { display: block; font-size: 14px; margin-bottom: 2px; }
+  @media (max-width: 640px) {
+    section { padding: 16px; }
+    .flow { grid-template-columns: 1fr; }
+    table { font-size: 13px; }
+    th, td { padding: 6px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📖 User guide</h1>
+  <a href="/">← Back to Streamer Activity Tracker</a>
+</header>
+
+<main>
+  <nav class="toc">
+    <a href="#overview">At a glance</a>
+    <a href="#agent">Collector PC (important)</a>
+    <a href="#install">Install on my PC</a>
+    <a href="#chzzk">CHZZK</a>
+    <a href="#twitch">Twitch</a>
+    <a href="#youtube">YouTube</a>
+    <a href="#screening">Streamer screening</a>
+    <a href="#faq">Troubleshooting</a>
+  </nav>
+
+  <section id="overview">
+    <h2>At a glance</h2>
+    <p>A tool for tracking the monthly <b>CHZZK · Twitch · YouTube</b> activity of Eternal Return streamers in one place.</p>
+    <table>
+      <tr><th>Platform</th><th>What is collected</th><th>How</th></tr>
+      <tr><td>CHZZK</td><td>Last month's hours streamed, average and peak viewers</td><td>Needs a collector PC</td></tr>
+      <tr><td>Twitch</td><td>Last month's <b>Eternal Return category</b> hours and stream count, average and peak viewers, follower change</td><td>Needs a collector PC</td></tr>
+      <tr><td>YouTube</td><td>Long-form videos uploaded in the month and the average views of the top 4</td><td>Handled by the server directly</td></tr>
+    </table>
+    <h3>Screens</h3>
+    <ul>
+      <li><b>Manage streamers</b> — add on the left; select someone in the list to see monthly records on the right. Drag to reorder the list; press <code>Manage</code> to select and delete several at once.</li>
+      <li><b>Last month overview</b> — a table of last month's figures per platform. Click a column header to sort; <code>Export CSV</code> opens in Excel.</li>
+      <li><b>Added</b> — the date the creator was added (contract start). New streamers get today's date automatically; you can change it in the detail view or the overview pop-up. Anyone added within the last-3-month review window is marked <b>&lt; 3 months</b>, so leave out the months before their added date when reviewing contract termination.</li>
+      <li><b>Streamer screening</b> (CHZZK tab) — a step to filter candidates by the criteria before registering them.</li>
+    </ul>
+    <h3>Language</h3>
+    <p>Use the <code>English</code> / <code>한국어</code> button at the top right to switch. The choice is remembered in this browser.</p>
+  </section>
+
+  <section id="agent">
+    <h2>Collector PC (important)</h2>
+    <p>The CHZZK and Twitch stats sites block bots, so the server can't fetch them directly. Instead, a <b>PC that has the agent installed and running</b> fetches the data with a real Chrome.</p>
+    <div class="flow">
+      <div><b>① Click a button</b>A collection request is registered on the site</div>
+      <div><b>② A collector PC picks it up</b>One of the running PCs collects it with Chrome</div>
+      <div><b>③ Results appear</b>Shown on screen after a few seconds to a few minutes</div>
+    </div>
+    <p>Check the status indicator at the top right.</p>
+    <table>
+      <tr><td><span class="pill"><span class="dot" style="background:var(--ok)"></span>Collector PCs online: n</span></td><td>Collection works. Click it to see which PCs are connected.</td></tr>
+      <tr><td><span class="pill" style="border-color:var(--danger)"><span class="dot" style="background:var(--danger)"></span>No collector PC online</span></td><td>CHZZK/Twitch collect buttons (all, single and screening) are greyed out and locked. Searches are cancelled within a few seconds with a notice. (YouTube still works.)</td></tr>
+    </table>
+    <div class="callout">If the agent is installed on several PCs, whichever one is on handles the job. Two PCs never process the same job, so more installs means more reliability.</div>
+  </section>
+
+  <section id="install">
+    <h2>Install the agent on my PC (Windows, about 3 min)</h2>
+    <p><a class="btn" href="/api/agent-installer" download="StreamerTracker-Agent-Setup.cmd">⬇ Get the installer</a></p>
+    <ol>
+      <li>Download <code>StreamerTracker-Agent-Setup.cmd</code>. If the browser says the file may be dangerous, choose <b>Keep</b>.</li>
+      <li>Run the file. If "Windows protected your PC" appears, choose <b>More info → Run anyway</b>.</li>
+      <li>Setup runs automatically in a black window. If Node.js is missing it asks whether to install it — press <b>Y</b>.</li>
+      <li>When it says setup is complete, close the window and refresh the site. Once your PC's name shows at the top right, you're done.</li>
+    </ol>
+    <div class="callout warn">After setup, a separate <b>collection Chrome window</b> opens. It is separate from your normal Chrome — <b>don't close it, minimise it</b>.</div>
+    <ul class="muted">
+      <li>It starts automatically every time you sign in to Windows.</li>
+      <li>Running the same installer again updates to the latest version.</li>
+      <li>Install folder: <code>%LOCALAPPDATA%\StreamerTrackerAgent</code> · Uninstall: run <code>uninstall.ps1</code> in that folder</li>
+      <li>The installer contains the site access key — don't share it outside the team.</li>
+    </ul>
+  </section>
+
+  <section id="chzzk">
+    <h2>CHZZK</h2>
+    <h3>Adding streamers</h3>
+    <ul>
+      <li><b>Add one</b> — search by name → pick the right channel → enter status and memo → <code>Add this channel</code></li>
+      <li><b>Add many</b> — one name per line → <code>Bulk search</code> → check the results (you can change or exclude candidates) → <code>Add all selected</code></li>
+    </ul>
+    <h3>Collecting</h3>
+    <ul>
+      <li>One streamer: select them → <code>Collect last month</code></li>
+      <li>Everyone: <code>Run CHZZK collect (all)</code> at the top right (a few minutes, depending on the count)</li>
+    </ul>
+    <p>Contract criteria (monthly): <b>Creator</b> — 30+ ER hours and 30+ ER avg viewers; <b>Partner</b> — 30+ ER hours and 100+ ER avg viewers.</p>
+  </section>
+
+  <section id="twitch">
+    <h2>Twitch</h2>
+    <ul>
+      <li>Managed per region tab (<b>NA/EU · SA/ASIA · JP · TW · KR</b>).</li>
+      <li>Add: a display name and the Twitch handle (the handle in <code>twitch.tv/handle</code>). For several, one <code>name,handle</code> per line.</li>
+      <li>Collect: pick a region tab, then <code>Run Twitch [region] collect</code>. Figures count <b>only Eternal Return category broadcasts</b> (follower change is channel-wide).</li>
+      <li>Right after adding, use <code>Collect last month</code> to check the handle is right.</li>
+    </ul>
+  </section>
+
+  <section id="youtube">
+    <h2>YouTube</h2>
+    <ul>
+      <li>Managed per region tab like Twitch (<b>NA/EU · SA/ASIA · JP · TW · KR</b>). The collect button only runs the region you are viewing.</li>
+      <li>Add: a name, a channel link (channel URL, <code>@handle</code> or a video link) and a region.</li>
+      <li>Collect: pick the month next to the button, then run it. It counts long-form videos uploaded that month (Shorts excluded) and the average views of the top 4. Views are as of now, so they can grow over time.</li>
+      <li>Handled by the server without a collector PC.</li>
+      <li>KR contract criteria (monthly): <b>Creator</b> — 4+ ER videos, top-4 avg views 1,000+; <b>Partner</b> — 4+ ER videos, top-4 avg views 5,000+.</li>
+    </ul>
+  </section>
+
+  <section id="screening">
+    <h2>Streamer screening (CHZZK)</h2>
+    <ol>
+      <li>CHZZK tab → <b>Streamer screening</b> → enter candidate names or CHZZK links → <code>Add to screening list</code></li>
+      <li>Run <code>Collect last month</code></li>
+      <li>If last month in the <b>Eternal Return category</b> they had
+        <b>30+ hours and 30+ avg viewers</b>, they are marked <b>Passed</b> (not registered automatically).
+        Otherwise they stay <b>Below criteria</b>.</li>
+      <li>After checking, tick the passed candidates under <code>Manage</code> and press <code>Add selected as streamers</code>. They are registered as Creators and removed from the list.</li>
+    </ol>
+  </section>
+
+  <section id="faq">
+    <h2>Troubleshooting</h2>
+    <table>
+      <tr><th>Symptom</th><th>Fix</th></tr>
+      <tr><td>"No collector PC is online, so the request was cancelled"</td><td>No collector PC is on. Install the agent on your PC or turn on a PC that has it, then try again.</td></tr>
+      <tr><td>"Waiting in queue: n job(s) ahead…"</td><td>Another collection (such as a full collect) is running first. Yours continues automatically when it finishes.</td></tr>
+      <tr><td>Installed, but my PC doesn't show up</td><td>Check the last line of <code>%LOCALAPPDATA%\StreamerTrackerAgent\logs\agent.log</code> and run the installer again.</td></tr>
+      <tr><td>"Chrome or Edge not found"</td><td>Install Chrome, then run the installer again.</td></tr>
+      <tr><td>"No results"</td><td>Check that the name exactly matches the CHZZK display name. Spaces and special characters often cause misses.</td></tr>
+      <tr><td>Security check (checkpoint) error</td><td>Open <code>viewership.softc.one</code> once in the collection Chrome window, then try again.</td></tr>
+      <tr><td>Twitch figures are 0</td><td>It's 0 if they didn't stream in the Eternal Return category last month. Also check the handle.</td></tr>
+    </table>
+    <p class="muted">More technical docs: <a href="https://github.com/chaehr-debug/streamer-tracker#readme" target="_blank" rel="noopener" style="color:var(--accent)">GitHub README</a></p>
+  </section>
+</main>
+</body>
+</html>

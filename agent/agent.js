@@ -50,8 +50,8 @@ function acquireLock() {
   process.on('SIGTERM', () => process.exit(0));
 }
 
-const { ensureBrowser, getWorkingPage } = require('./lib/browser');
-const { searchChannel, fetchMonthlyStats, fetchCategoryBreakdown, lastMonthYearMonth } = require('./lib/crawler');
+const { ensureBrowser, getWorkingPage, hasUserTabs, closeBrowser, minimizeWindow } = require('./lib/browser');
+const { searchChannel, fetchMonthlyStats, fetchCategoryBreakdown, fetchMonthlyErHours, lastMonthYearMonth } = require('./lib/crawler');
 const twitchCrawler = require('./lib/twitchCrawler');
 
 const WORKER_URL = (process.env.WORKER_URL || '').replace(/\/+$/, '');
@@ -70,6 +70,10 @@ const NEXT_JOB_PATH = AGENT_PLATFORMS
   : '/agent/next-job';
 
 const POLL_INTERVAL_MS = 3000;
+// 마지막 작업 후 이 시간 동안 새 작업이 없으면 수집용 크롬 창을 닫는다.
+const BROWSER_IDLE_CLOSE_MS = 3 * 60 * 1000;
+// 작업 중 크롬 창을 최소화해서 화면을 가리지 않게 한다.
+const MINIMIZE_BROWSER = true;
 
 // 작업 하나가 응답 없이 멈추면(예: 크롬 CDP 연결이 끊긴 채로 page.goto가 영영 안 끝나는 경우)
 // 이 에이전트는 job을 순서대로 하나씩만 처리하므로, 뒤에 쌓인 다른(다른 플랫폼 포함) job이
@@ -77,11 +81,11 @@ const POLL_INTERVAL_MS = 3000;
 // 처리하고 다음 job으로 넘어간다.
 const JOB_TIMEOUT_MS = {
   search: 150 * 1000,
-  collect: 90 * 1000,
+  collect: 4 * 60 * 1000, // 치지직은 방송 목록·섞인 방송 상세까지 읽어서 오래 걸릴 수 있다
   // 지역별 스트리머 수 차이가 커서(예: JP 60명대 vs TW/NA-EU 20명대) 가장 많은 지역 기준으로
   // 여유 있게 잡는다 — streamer당 평균 15~20초 소요 기준 60명이면 15~20분 걸릴 수 있다.
-  collect_all: 30 * 60 * 1000,
-  screening_collect_all: 30 * 60 * 1000,
+  collect_all: 60 * 60 * 1000,
+  screening_collect_all: 60 * 60 * 1000,
 };
 
 // page/context/browser가 (사람이 실수로 닫거나, 다른 스크립트가 같은 탭을 건드리는 등의
@@ -123,10 +127,26 @@ async function collectStats(page, streamer, dateParam) {
   if (streamer.platform === 'twitch') {
     const yearMonth = dateParam && dateParam !== 'lastmonth' ? dateParam : twitchCrawler.lastMonthYearMonth();
     const stats = await twitchCrawler.fetchMonthlyGameStats(page, streamer.channel_id, yearMonth);
-    return { ...stats, yearMonth };
+    // 트위치 지표는 원래 Eternal Return 방송만 집계한 값이라 평균 시청자 = ER 평균 시청자.
+    return { ...stats, erAvgViewers: stats.avgViewers ?? null, yearMonth };
   }
+  // 치지직: "방송 시간"은 이터널 리턴 카테고리 방송시간(분류 기준), 채널 전체 방송시간은
+  // totalHours로 따로 보낸다. 평균/최대 시청자는 채널 전체 기준 그대로.
+  const yearMonth = lastMonthYearMonth();
   const stats = await fetchMonthlyStats(page, streamer.channel_href, dateParam || 'lastmonth');
-  return { ...stats, yearMonth: lastMonthYearMonth() };
+  const er = await fetchMonthlyErHours(page, streamer.channel_href, yearMonth);
+  if (er.streams === 0 && stats.broadcastHours > 0) {
+    throw new Error('방송 목록을 읽지 못해 이터널 리턴 방송시간을 확인할 수 없습니다. 잠시 후 다시 시도해주세요.');
+  }
+  return {
+    ...stats,
+    // 월 경계에 걸친 방송 때문에 ER 시간이 총 시간보다 살짝 커지는 경우가 있어 총 시간을 넘지 않게 한다.
+    broadcastHours: stats.broadcastHours != null ? Math.min(er.erHours, stats.broadcastHours) : er.erHours,
+    totalHours: stats.broadcastHours,
+    // 이터널 리턴 구간만의 평균 시청자(방송시간 가중). ER 방송이 없으면 비워 둔다.
+    erAvgViewers: er.erHours > 0 ? er.erAvgViewers : null,
+    yearMonth,
+  };
 }
 
 async function handleCollect(page, payload) {
@@ -159,16 +179,17 @@ async function handleScreeningCollectAll(page, payload) {
   const results = [];
   for (const c of payload.candidates) {
     try {
-      const rows = await fetchCategoryBreakdown(page, c.channel_href, 'lastmonth');
-      const er = rows.find((r) => r.category === '이터널 리턴') || { broadcastHours: 0, avgViewers: 0, maxViewers: 0 };
+      // 카테고리 페이지는 이제 월 단위 기간을 안 보여줘서(최근 7일만 나옴) 방송 목록 기준으로 계산한다.
+      const yearMonth = lastMonthYearMonth();
+      const er = await fetchMonthlyErHours(page, c.channel_href, yearMonth);
       results.push({
         candidateId: c.id,
         name: c.name,
         ok: true,
-        broadcastHours: er.broadcastHours,
-        avgViewers: er.avgViewers,
-        maxViewers: er.maxViewers,
-        yearMonth: lastMonthYearMonth(),
+        broadcastHours: er.erHours,
+        avgViewers: er.erAvgViewers,
+        maxViewers: er.erMaxViewers,
+        yearMonth,
       });
     } catch (err) {
       results.push({ candidateId: c.id, name: c.name, ok: false, error: err.message });
@@ -241,14 +262,39 @@ async function main() {
     console.log(`[${new Date().toISOString()}] 브라우저에 연결/재연결 시도...`);
     browser = await ensureBrowser();
     page = await getWorkingPage(browser);
+    if (MINIMIZE_BROWSER) await minimizeWindow(page);
+  }
+
+  // 크롬 창은 작업이 들어왔을 때만 띄우고, 한동안 작업이 없으면 닫는다(평소엔 창이 안 보이게).
+  // 단, 사람이 그 창에서 직접 연 탭이 있으면(예: 트위치 로그인 중) 닫지 않는다.
+  let lastJobAt = Date.now();
+  async function closeIfIdle() {
+    if (!browser || Date.now() - lastJobAt < BROWSER_IDLE_CLOSE_MS) return;
+    if (!browser.isConnected()) {
+      browser = null;
+      page = null;
+      return;
+    }
+    if (hasUserTabs(browser)) return;
+    console.log(`[${new Date().toISOString()}] 작업이 없어 수집용 브라우저를 닫습니다.`);
+    await closeBrowser(browser);
+    browser = null;
+    page = null;
   }
 
   while (true) {
     try {
-      await ensureConnected();
       const { job } = await agentFetch(NEXT_JOB_PATH);
       if (job) {
+        try {
+          await ensureConnected();
+        } catch (err) {
+          // 이미 이 PC가 맡은 작업이라, 브라우저를 못 띄웠으면 바로 실패로 돌려준다(안 그러면 '진행 중'으로 남음).
+          await completeJob(job.id, 'error', { error: err.message }).catch(() => {});
+          throw err;
+        }
         const pageStillHealthy = await processJob(page, job);
+        lastJobAt = Date.now();
         if (!pageStillHealthy) {
           console.log(`[${new Date().toISOString()}] 응답 없던 작업 탭을 정리하고 새로 엽니다.`);
           await page.close().catch(() => {});
@@ -256,6 +302,7 @@ async function main() {
         }
         continue;
       }
+      await closeIfIdle();
     } catch (err) {
       console.error('폴링 오류:', err.message);
     }

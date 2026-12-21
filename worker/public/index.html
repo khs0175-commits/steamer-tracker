@@ -38,6 +38,12 @@
   .agent-status:hover { color: var(--text); }
   .agent-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   .agent-status.online .dot { background: var(--ok); }
+  .badge.newcomer { color: var(--warn, #d29922); border-color: var(--warn, #d29922); margin-left: 4px; }
+  td.nowrap { white-space: nowrap; }
+  button.agent-locked, button.agent-locked:hover { opacity: 0.45; cursor: not-allowed; }
+  .yt-month-select { width: auto; margin: 0; padding: 6px 8px; }
+  .last-collect-all { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .last-collect-all .warn { color: var(--danger, #e5534b); }
   .agent-status.offline .dot { background: var(--danger); }
   .agent-status.offline { color: var(--text); border-color: var(--danger); }
   .agent-help {
@@ -51,6 +57,7 @@
   .install-btn { font-size: 12px; padding: 6px 10px; }
   .guide-link { color: var(--muted); font-size: 13px; text-decoration: none; }
   .guide-link:hover { color: var(--text); }
+  .lang-btn { width: auto; padding: 4px 10px; font-size: 12px; }
   .agent-help code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
   .layout {
     display: grid;
@@ -64,6 +71,14 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 16px;
+  }
+  /* 왼쪽 목록을 아래로 내려도 오른쪽 정보창이 화면에 붙어 따라오게 한다.
+     정보창이 화면보다 길면 정보창 안에서 따로 스크롤된다. */
+  #detailPanel {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
   }
   input, select, textarea, button {
     font-family: inherit;
@@ -99,6 +114,13 @@
   .streamer-item { cursor: grab; gap: 8px; }
   .streamer-item .drag-handle { color: var(--muted); cursor: grab; }
   .streamer-item.drag-over { border-top: 2px solid var(--accent); }
+  /* 체크박스가 전역 input { width:100% } 를 받아 이름을 밀어내지 않게 */
+  .streamer-item .manage-check, .screening-check, .select-all-row input { width: auto; margin: 0; flex: 0 0 auto; }
+  .streamer-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .streamer-item .badge { flex: 0 0 auto; }
+  .list-search { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .list-search input { margin: 0; }
+  .select-all-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0 0 6px 10px; cursor: pointer; }
   .badge {
     font-size: 11px;
     padding: 2px 7px;
@@ -110,6 +132,41 @@
   th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
   th { color: var(--muted); font-weight: 600; }
   .muted { color: var(--muted); font-size: 12px; }
+  .last-change { color: var(--muted); font-size: 12px; margin-bottom: 8px; cursor: pointer; }
+  .last-change:empty { display: none; }
+  .last-change .toggle { text-decoration: underline; margin-left: 4px; }
+  .change-log {
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px;
+    max-height: 260px; overflow-y: auto; font-size: 12px;
+  }
+  .change-log .entry { padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .change-log .entry:last-child { border-bottom: none; }
+  .change-log .when { color: var(--muted); margin-right: 6px; white-space: nowrap; }
+  #overviewBody tr.clickable-row { cursor: pointer; }
+  #overviewBody tr.clickable-row:hover td { background: rgba(255, 255, 255, 0.04); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 100;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal { width: min(1100px, 100%); max-height: 85vh; overflow: auto; margin: 0; }
+  .modal-edit { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; }
+  .modal-edit .row { align-items: flex-start; }
+  .modal-edit .actions { display: flex; align-items: center; gap: 10px; }
+  .modal-edit .actions button { width: auto; }
+  .overview-search { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .overview-search input { max-width: 280px; margin-bottom: 0; }
+  .overview-criteria { margin-left: auto; font-size: 12px; line-height: 1.6; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; }
+  .overview-criteria:empty { display: none; }
+  /* 트위치: 팔로워 증감 표시(평균 시청자가 이미 ER 기준). 치지직·유튜브: ER 평균 시청자 표시 */
+  #overviewTable.twitch .col-er { display: none; }
+  #overviewTable:not(.twitch) .col-follow { display: none; }
+  /* ER 방송 횟수는 트위치만 집계. 치지직 탭에서는 유튜브 칸을 숨긴다. */
+  #overviewTable:not(.twitch) .col-stream { display: none; }
+  #overviewTable.naverchzzk .col-yt { display: none; }
+  /* 유튜브 KR은 유튜브 지표만 본다(방송 시간·시청자 칸 숨김). */
+  #overviewTable.yt-kr .col-bc { display: none; }
+  .overview-criteria b { color: var(--text); }
+  .overview-criteria .criteria-title { font-weight: 600; color: var(--text); }
   .row { display: flex; gap: 8px; }
   .row > * { flex: 1; }
   .candidate {
@@ -128,6 +185,12 @@
   .bulk-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   tr.screening-fail td { color: var(--danger); }
   tr.screening-pending td { color: var(--muted); }
+  tr.screening-pass td { color: var(--success, #3fb950); font-weight: 600; }
+  .verdict-out { color: var(--danger); font-weight: 600; }
+  .verdict-demote { color: #d29922; font-weight: 600; }
+  .verdict-wait { color: var(--muted); }
+  .verdict-keep { color: var(--success, #3fb950); }
+  #cleanupView td.mcell { text-align: center; cursor: default; }
   #toast {
     position: fixed;
     bottom: 20px;
@@ -198,11 +261,15 @@
 <header>
   <h1>📺 스트리머 활동 관리</h1>
   <div class="header-actions">
+    <button type="button" id="langToggle" class="secondary lang-btn" data-i18n-skip>English</button>
     <a href="/guide.html" class="guide-link">📖 사용 안내</a>
     <button type="button" id="agentStatus" class="agent-status" title="집계 PC 상태">
       <span class="dot"></span><span class="label">집계 PC 확인 중…</span>
     </button>
-    <button type="button" id="installAgentBtn" class="secondary install-btn" title="이 PC에서도 치지직/트위치 집계를 처리하도록 에이전트를 설치합니다 (Windows)">⬇ 내 PC에 에이전트 설치</button>
+    <!-- 집계는 운영자 PC 한 대에서만 돌리므로 설치 버튼은 숨겨 둔다. 다시 쓰려면 style="display:none"만 지우면 된다. -->
+    <button type="button" id="installAgentBtn" class="secondary install-btn" style="display:none" title="이 PC에서도 치지직/트위치 집계를 처리하도록 에이전트를 설치합니다 (Windows)">⬇ 내 PC에 에이전트 설치</button>
+    <span id="lastCollectAll" class="last-collect-all"></span>
+    <select id="ytMonthSelect" class="yt-month-select" style="display:none" title="유튜브 집계할 달"></select>
     <button id="collectAllBtn">치지직 전체 집계 실행</button>
   </div>
 </header>
@@ -219,12 +286,14 @@
   <button class="region-btn" data-region="SA/ASIA">SA/ASIA</button>
   <button class="region-btn" data-region="JP">JP</button>
   <button class="region-btn" data-region="TW">TW</button>
+  <button class="region-btn" data-region="KR">KR</button>
 </div>
 
 <div class="tabs">
   <button class="tab-btn active" data-tab="manage">스트리머 관리</button>
   <button class="tab-btn" data-tab="overview">지난달 전체 현황</button>
   <button class="tab-btn" data-tab="screening" id="screeningTabBtn" style="display:none">스트리머 심사</button>
+  <button class="tab-btn" data-tab="cleanup" id="cleanupTabBtn" style="display:none">정리 대상</button>
 </div>
 
 <div class="view active" id="manageView">
@@ -280,6 +349,7 @@
         <option value="SA/ASIA">SA/ASIA</option>
         <option value="JP">JP</option>
         <option value="TW">TW</option>
+        <option value="KR">KR</option>
       </select>
       <select id="twitchAddStatus">
         <option value="크리에이터">크리에이터</option>
@@ -287,7 +357,7 @@
       </select>
       <textarea id="twitchAddMemo" placeholder="메모 (선택)" rows="2"></textarea>
       <button id="twitchConfirmAddBtn" style="width:100%">추가</button>
-      <div class="muted" style="margin-top:6px">twitchtracker.com 기준, <strong>Eternal Return 카테고리로 방송한 기록만</strong> 집계됩니다(팔로워 증감은 채널 전체 기준). 핸들이 정확한지 "지난달 집계 실행"으로 확인하세요.</div>
+      <div id="twitchNote" class="muted" style="margin-top:6px">twitchtracker.com 기준, <strong>Eternal Return 카테고리로 방송한 기록만</strong> 집계됩니다(팔로워 증감은 채널 전체 기준). 핸들이 정확한지 "지난달 집계 실행"으로 확인하세요.</div>
     </div>
 
     <div id="youtubeAddPanel" style="display:none;">
@@ -301,8 +371,15 @@
       </div>
       <div id="youtubeBulkFields" style="display:none">
         <textarea id="youtubeBulkInput" placeholder="한 줄에 &quot;이름,유튜브 링크&quot; 형식으로 입력하세요.&#10;예) 홍길동,https://www.youtube.com/@honggildong" rows="6"></textarea>
-        <div class="muted" style="margin-bottom:8px">쉼표(,)로 이름과 링크를 구분해 한 줄에 한 명씩 입력하세요. 아래 상태/메모가 전체에 동일하게 적용됩니다.</div>
+        <div class="muted" style="margin-bottom:8px">쉼표(,)로 이름과 링크를 구분해 한 줄에 한 명씩 입력하세요. 아래 지역/상태/메모가 전체에 동일하게 적용됩니다.</div>
       </div>
+      <select id="youtubeAddRegion">
+        <option value="NA/EU">NA/EU</option>
+        <option value="SA/ASIA">SA/ASIA</option>
+        <option value="JP">JP</option>
+        <option value="TW">TW</option>
+        <option value="KR" selected>KR</option>
+      </select>
       <select id="youtubeAddStatus">
         <option value="크리에이터">크리에이터</option>
         <option value="파트너">파트너</option>
@@ -318,9 +395,15 @@
         <button id="manageListBtn" class="secondary">관리</button>
       </div>
     </div>
+    <div class="last-change" id="lastChange"></div>
+    <div class="change-log" id="changeLog" style="display:none"></div>
+    <div class="list-search">
+      <input id="streamerSearch" type="search" placeholder="목록에서 이름 검색" autocomplete="off" />
+    </div>
     <div id="manageDeleteBar" style="display:none; margin-bottom:8px">
       <button id="deleteSelectedBtn" class="danger" style="width:100%">선택 삭제</button>
     </div>
+    <label id="selectAllRow" class="select-all-row" style="display:none"><input type="checkbox" id="selectAllCheck" /> <span id="selectAllLabel">보이는 항목 전체 선택</span></label>
     <div id="streamerList"></div>
   </div>
 
@@ -339,18 +422,28 @@
         <button id="exportOverviewCsvBtn" class="secondary" style="margin-left:10px">CSV로 내보내기</button>
       </div>
     </div>
+    <div class="overview-search">
+      <input id="overviewSearch" type="search" placeholder="스트리머 이름 검색" autocomplete="off" />
+      <span class="muted" id="overviewCount"></span>
+      <div class="overview-criteria" id="overviewCriteria"></div>
+    </div>
     <table id="overviewTable">
       <thead>
         <tr>
           <th class="sortable" data-key="name">이름<span class="arrow"></span></th>
           <th class="sortable" data-key="status">상태<span class="arrow"></span></th>
-          <th class="sortable" data-key="broadcast_hours">방송 시간<span class="arrow"></span></th>
-          <th class="sortable" data-key="avg_viewers">평균 시청자<span class="arrow"></span></th>
-          <th class="sortable" data-key="max_viewers">최대 시청자<span class="arrow"></span></th>
-          <th class="sortable" data-key="follower_gain">팔로워 증감<span class="arrow"></span></th>
-          <th class="sortable" data-key="stream_count">ER 방송 횟수<span class="arrow"></span></th>
-          <th class="sortable" data-key="yt_video_count">유튜브 영상 수<span class="arrow"></span></th>
-          <th class="sortable" data-key="yt_avg_views">유튜브 평균 조회수(상위 4개)<span class="arrow"></span></th>
+          <th class="sortable" data-key="joined_at" title="크리에이터 추가일(계약 시작일). 최근 3개월 평가 기간 안에 추가됐으면 3개월 미만으로 표시">추가일<span class="arrow"></span></th>
+          <th class="sortable col-bc" data-key="broadcast_hours" title="이터널 리턴 카테고리 방송시간 (분류 기준)">ER 방송 시간<span class="arrow"></span></th>
+          <th class="sortable col-bc" data-key="total_hours" title="모든 카테고리를 합친 채널 전체 방송시간 (치지직)">총 방송 시간<span class="arrow"></span></th>
+          <th class="sortable col-bc col-er" data-key="er_avg_viewers" title="이터널 리턴 카테고리 방송 중 평균 시청자 (계약 기준)">ER 평균 시청자<span class="arrow"></span></th>
+          <th class="sortable col-bc" data-key="avg_viewers" id="overviewAvgTh">평균 시청자<span class="arrow"></span></th>
+          <th class="sortable col-bc" data-key="max_viewers">최대 시청자<span class="arrow"></span></th>
+          <th class="sortable col-follow" data-key="follower_gain">팔로워 증감<span class="arrow"></span></th>
+          <th class="sortable col-stream" data-key="stream_count">ER 방송 횟수<span class="arrow"></span></th>
+          <th class="sortable col-yt" data-key="yt_video_count" title="해당 월에 올린 일반(롱폼) 영상 수 — 쇼츠·라이브 다시보기 제외">유튜브 롱폼 수<span class="arrow"></span></th>
+          <th class="sortable col-yt" data-key="yt_avg_views">롱폼 평균 조회수(상위 4개)<span class="arrow"></span></th>
+          <th class="sortable col-yt" data-key="yt_shorts_count" title="해당 월에 올린 쇼츠 수">쇼츠 수<span class="arrow"></span></th>
+          <th class="sortable col-yt" data-key="yt_shorts_avg_views" title="해당 월에 올린 쇼츠 전체의 평균 조회수">쇼츠 평균 조회수(전체)<span class="arrow"></span></th>
           <th>수집 시각</th>
         </tr>
       </thead>
@@ -359,18 +452,60 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="recordsModal" style="display:none">
+  <div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="recordsModalTitle">
+    <div class="row" style="align-items:flex-start; margin-bottom: 12px;">
+      <div style="flex:1">
+        <h2 style="margin:0 0 4px" id="recordsModalTitle"></h2>
+        <div class="muted" id="recordsModalSub"></div>
+      </div>
+      <button id="recordsModalClose" class="secondary" aria-label="닫기" style="flex:0 0 auto; width:auto">닫기 ✕</button>
+    </div>
+    <div id="recordsModalEdit" class="modal-edit"></div>
+    <h3 style="margin-top:0">월별 기록</h3>
+    <div id="recordsModalBody"></div>
+  </div>
+</div>
+
+<div class="view" id="cleanupView">
+  <div class="panel">
+    <div class="row" style="align-items:center; margin-bottom: 8px;">
+      <h2 style="margin:0">2027년 1월 정리 대상 (2026년 10~12월 활동)</h2>
+      <div style="text-align:right; flex:1">
+        <button id="exportCleanupCsvBtn" class="secondary">CSV로 내보내기</button>
+      </div>
+    </div>
+    <div class="muted" style="margin-bottom:6px">3개월 중 기준을 충족한 달이 1번 이하면 크리에이터는 탈퇴, 파트너는 강등(크리에이터 기준도 1번 이하면 탈퇴)입니다. 판정만 보여 주며, 강등·삭제는 직접 처리해야 합니다.</div>
+    <div class="muted" style="margin-bottom:10px">✅ 기준 충족 · 🟡 (파트너) 크리에이터 기준만 충족 · ❌ 미충족 · ⏳ 미집계(값 없음). 칸에 마우스를 올리면 수치가 보입니다.</div>
+    <div class="overview-search">
+      <span id="cleanupSummary"></span>
+      <div class="overview-criteria" id="cleanupCriteria"></div>
+    </div>
+    <h3>기존 멤버</h3>
+    <table id="cleanupTable">
+      <thead><tr><th>이름</th><th>상태</th><th>추가일</th><th>10월</th><th>11월</th><th>12월</th><th>충족</th><th>판정</th></tr></thead>
+      <tbody id="cleanupBody"></tbody>
+    </table>
+    <h3 style="margin-top:18px">신규 가입자 (2026년 10월 이후 추가, 가입한 달부터 판단)</h3>
+    <table id="cleanupNewTable">
+      <thead><tr><th>이름</th><th>상태</th><th>추가일</th><th>10월</th><th>11월</th><th>12월</th><th>충족</th><th>판정</th></tr></thead>
+      <tbody id="cleanupNewBody"></tbody>
+    </table>
+  </div>
+</div>
+
 <div class="view" id="screeningView">
 <div class="layout">
   <div class="panel">
     <h3 style="margin-top:0">심사 대상 추가</h3>
-    <textarea id="screeningBulkNames" placeholder="스트리머 이름을 한 줄에 하나씩 입력하세요." rows="6"></textarea>
+    <textarea id="screeningBulkNames" placeholder="스트리머 이름 또는 치지직 링크를 한 줄에 하나씩 입력하세요." rows="6"></textarea>
     <button id="screeningBulkSearchBtn" class="secondary" style="width:100%">일괄 검색</button>
     <div id="screeningBulkProgress" class="muted" style="margin-top:6px"></div>
     <div id="screeningBulkReview" style="margin-top:8px"></div>
     <button id="screeningBulkConfirmBtn" style="width:100%; display:none; margin-top:8px">심사 명단에 추가</button>
-    <div class="muted" style="margin-top:10px">
+    <div id="screeningNote" class="muted" style="margin-top:10px">
       기준: 이터널 리턴 방송 시간 <strong>30시간</strong> 이상 &amp; 평균 시청자 <strong>30명</strong> 이상.
-      "지난달 활동 집계" 실행 시 기준을 통과하면 자동으로 스트리머 관리 탭에 크리에이터로 추가되고 이 명단에서는 사라집니다.
+      "지난달 활동 집계" 실행 시 기준을 넘으면 <strong>통과</strong>(초록색)로 표시만 되고, 자동으로 추가되지는 않습니다. 추가하려면 <strong>관리 → 선택 스트리머로 추가</strong>를 눌러주세요.
       기준 미달 항목은 빨간색으로 표시되며, 확인 후 체크박스로 직접 삭제하면 됩니다.
     </div>
   </div>
@@ -384,6 +519,7 @@
       </div>
     </div>
     <div id="screeningDeleteBar" style="display:none; margin-bottom:8px">
+      <button id="screeningPromoteSelectedBtn" style="width:100%; margin-bottom:6px">선택 스트리머로 추가</button>
       <button id="screeningDeleteSelectedBtn" class="danger" style="width:100%">선택 삭제</button>
     </div>
     <table>
@@ -406,6 +542,7 @@
 
 <div id="toast"></div>
 
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

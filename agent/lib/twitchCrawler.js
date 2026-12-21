@@ -103,10 +103,22 @@ async function fetchMonthlyStats(page, twitchLogin, yearMonth) {
 // 있어(예: 리브랜딩 전/후), 이름이 일치하는 ID를 전부 모아서 합산한다.
 const TARGET_GAME_NAME = 'eternal return';
 
+// twitchtracker는 게임별 페이지를 로그인한 사람에게만 보여준다. 로그인이 풀린 상태면
+// "Access restricted" 페이지가 떠서 게임 목록이 비어 보이는데, 그걸 "ER 방송 0시간"으로
+// 저장하면 안 되므로 바로 오류로 멈춘다.
+async function assertNotRestricted(page) {
+  if ((await page.title()).includes('Access restricted')) {
+    throw new Error(
+      'twitchtracker 로그인이 풀려 있어 게임별 기록을 볼 수 없습니다. 수집 PC의 수집용 크롬 창에서 twitchtracker.com에 트위치 계정으로 다시 로그인해주세요.'
+    );
+  }
+}
+
 async function findGameIds(page, twitchLogin) {
   const url = `${BASE}/${twitchLogin}/games`;
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await waitForChallenge(page);
+  await assertNotRestricted(page);
 
   if ((await page.title()).toLowerCase().includes('not found')) {
     throw new Error(`twitchtracker에서 "${twitchLogin}" 채널을 찾을 수 없습니다. 핸들을 확인해주세요.`);
@@ -137,6 +149,7 @@ async function fetchGameStreamRows(page, twitchLogin, gameId) {
   const url = `${BASE}/${twitchLogin}/games/${gameId}`;
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await waitForChallenge(page);
+  await assertNotRestricted(page);
 
   await withNavRetry(async () => {
     const table = await page.$('#streams');

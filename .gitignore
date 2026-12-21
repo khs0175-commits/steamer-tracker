@@ -36,3 +36,6 @@ worker/migration.sql
 
 # superseded by agent/
 twitch-agent-package/
+
+# local dev secrets (wrangler dev)
+.dev.vars

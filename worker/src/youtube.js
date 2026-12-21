@@ -134,22 +134,32 @@ async function fetchMonthlyAvgViews(apiKey, youtubeHref, cachedChannelId, yearMo
     uploadsPlaylistId = resolved.uploadsPlaylistId;
   }
 
-  // 쇼츠·라이브 다시보기를 빼고 일반(롱폼) 업로드 영상만 센다. 유튜브는 채널마다 롱폼 전용
-  // 재생목록(UULF + 채널ID의 'UC' 뒤 부분)을 자동으로 만들어 둔다. 롱폼 영상이 한 번도 없는
-  // 채널은 이 재생목록이 없어서 404가 나므로, 그때는 영상 0개로 처리한다.
-  const longformPlaylistId = 'UULF' + channelId.slice(2);
+  // 롱폼과 쇼츠를 따로 센다(라이브 다시보기는 둘 다에서 빠짐). 유튜브는 채널마다 롱폼 전용
+  // 재생목록(UULF + 채널ID의 'UC' 뒤 부분)과 쇼츠 전용 재생목록(UUSH + 같은 부분)을 자동으로 만들어 둔다.
+  // 해당 종류 영상이 한 번도 없는 채널은 그 재생목록이 없어서 404가 나므로, 그때는 0개로 처리한다.
+  // 롱폼은 파트너 기준대로 조회수 상위 4개 평균, 쇼츠는 그 달에 올린 쇼츠 전체의 평균.
+  const longform = await statsForPlaylist(apiKey, 'UULF' + channelId.slice(2), yearMonth, (v) => topNAverage(v, TOP_N));
+  const shorts = await statsForPlaylist(apiKey, 'UUSH' + channelId.slice(2), yearMonth, average);
+  return {
+    channelId,
+    videoCount: longform.count,
+    avgViews: longform.avgViews,
+    shortsCount: shorts.count,
+    shortsAvgViews: shorts.avgViews,
+  };
+}
+
+async function statsForPlaylist(apiKey, playlistId, yearMonth, averageFn) {
   let videoIds;
   try {
-    videoIds = await fetchVideoIdsForMonth(apiKey, longformPlaylistId, yearMonth);
+    videoIds = await fetchVideoIdsForMonth(apiKey, playlistId, yearMonth);
   } catch (err) {
     if (/cannot be found|not found/i.test(err.message)) videoIds = [];
     else throw err;
   }
-  if (videoIds.length === 0) {
-    return { channelId, videoCount: 0, avgViews: null };
-  }
+  if (videoIds.length === 0) return { count: 0, avgViews: null };
   const viewCounts = await fetchViewCounts(apiKey, videoIds);
-  return { channelId, videoCount: videoIds.length, avgViews: topNAverage(viewCounts, TOP_N) };
+  return { count: videoIds.length, avgViews: averageFn(viewCounts) };
 }
 
 // 파트너 기준(해당 월 업로드 영상 중 조회수 상위 4개 평균)에 맞춰, 조회수 높은 순으로 상위 N개만 평균낸다.
@@ -159,6 +169,11 @@ function topNAverage(viewCounts, n) {
   if (!viewCounts.length) return null;
   const top = [...viewCounts].sort((a, b) => b - a).slice(0, n);
   return Math.round(top.reduce((a, b) => a + b, 0) / top.length);
+}
+
+function average(viewCounts) {
+  if (!viewCounts.length) return null;
+  return Math.round(viewCounts.reduce((a, b) => a + b, 0) / viewCounts.length);
 }
 
 export { parseYoutubeHref, resolveChannel, fetchMonthlyAvgViews, topNAverage };
